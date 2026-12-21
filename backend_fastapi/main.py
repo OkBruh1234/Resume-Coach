@@ -105,7 +105,7 @@ def login(payload: LoginPayload, db: Session = Depends(database.get_db)):
         if user.password_hash != hashed:
             raise HTTPException(status_code=401, detail="INVALID_CREDENTIALS")
 
-    return {"token": int(user.id), "user": {"id": user.id, "name": user.name, "email": user.email, "is_pro": bool(user.is_pro)}}
+    return {"token": str(user.id), "user": {"id": user.id, "name": user.name, "email": user.email, "is_pro": bool(user.is_pro)}}
 
 class UpgradePayload(BaseModel):
     user_id: Annotated[int, Field(description="Enter the user ID", gt=0)]
@@ -274,7 +274,7 @@ class ChatPayload(BaseModel):
     history: List[Dict[str, str]] = []
     context: Dict[str, Any] = {}
     user_id: Annotated[int, Field(gt= 0)]
-    analysis_id: Annotated[int, Field(gt = 0, lt = 10, description='Ananlysis ID is generated when resume is sent to LLM')]
+    analysis_id: Annotated[int, Field(gt = 0, description='Ananlysis ID is generated when resume is sent to LLM')]
 
     @field_validator('user_id')
     @classmethod
