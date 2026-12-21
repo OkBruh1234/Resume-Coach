@@ -141,13 +141,21 @@ def get_history_detail(history_id: Annotated[int, Path(title='history ID to chec
 
     # Re-extract the physical PDF text dynamically from local disk map since it saves SQL DB memory
     text = ""
-    try:
-        import pdfplumber
-        if os.path.exists(h.resume_file):
-            with pdfplumber.open(h.resume_file) as pdf:
-                text = "\n".join([page.extract_text() for page in pdf.pages if page.extract_text()])
-    except Exception as e:
-        text = f"Warning: Historical PDF is unreadable. {str(e)}"
+    if h.blob_key:
+        try:
+            pdf_bytes = BlobStorage().download(h.blob_key)
+            with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
+                text = "\n".join(
+                    page.extract_text() or ""
+                    for page in pdf.pages
+                )
+        except FileNotFoundError:
+            text = "Warning: Historical PDF is no longer available."
+        except Exception as e:
+            print(f"History PDF read failed for analysis {h.id}: {e}")
+            text = "Warning: Historical PDF is unreadable."
+    else:
+        text = "Warning: No stored PDF for this analysis."
 
     score_val = int(h.ats_score) if str(h.ats_score).isdigit() else 0
     match_level = "High" if score_val >= 75 else ("Medium" if score_val >= 50 else "Low")
