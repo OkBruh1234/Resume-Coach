@@ -252,9 +252,24 @@ def analyze_resume(
         ats_score=score,
         gap_analysis=gaps,
     )       
-    db.add(analysis)
-    db.commit()
-    db.refresh(analysis)
+
+    try:
+        db.add(analysis)
+        db.commit()
+        db.refresh(analysis)
+    except Exception as exc:
+        db.rollback()
+        # Best-effort cleanup: Blob and SQL are separate systems, so this
+        # cannot be atomic. If delete also fails, the blob stays orphaned.
+        try:
+            BlobStorage().delete(blob_key)
+        except Exception as cleanup_exc:
+            print(f"ORPHAN BLOB: {blob_key} ({cleanup_exc})")
+        print(f"Failed to save analysis: {exc}")
+        raise HTTPException(
+            status_code=500, detail="Failed to save analysis"
+        ) from exc
+
     analysis_id = analysis.id
 
     return {

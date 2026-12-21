@@ -67,3 +67,19 @@ class BlobStorage:
             raise RuntimeError(
                 "Azure Blob download failed"
             ) from exc
+
+    def delete(self, blob_key: str) -> None:
+        if not blob_key:
+            raise ValueError("Blob key cannot be empty")
+
+        try:
+            self.container.delete_blob(blob_key)
+
+        except ResourceNotFoundError:
+            # Already gone: deleting twice is fine (idempotent)
+            return
+
+        except HttpResponseError as exc:
+            raise RuntimeError(
+                "Azure Blob delete failed"
+            ) from exc
